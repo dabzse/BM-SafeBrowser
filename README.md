@@ -13,6 +13,9 @@
 
 A **100% portable Qt 6 + Qt WebEngine (Blink)** desktop browser combining workspace productivity ideas from **Wavebox**, **Sidekick**, **Brave**, **Dissenter (Defiant)**, **Zen Browser**, and **Microsoft Edge** — without Electron and without compiling 100+ GB of Chromium from scratch.
 
+Original repo: <https://github.com/dabzse/BM-SafeBrowser>  
+Mirror: <https://gitlab.com/dabzse/BM-SafeBrowser>
+
 ![BM::SafeBrowser() Screenshot](<BM_SafeBrowser().png>)
 
 ---

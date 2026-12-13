@@ -13,6 +13,9 @@
 
 100%-ban **portable Qt 6 + Qt WebEngine (Blink)** alapú asztali böngésző, amely a **Wavebox**, **Sidekick**, **Brave**, **Dissenter (Defiant)**, **Zen Browser** és **Microsoft Edge** legjobb munkaterület- és produktivitási ötleteit ötvözi — Electron és 100+ GB-os Chromium forrásfordítás nélkül.
 
+Eredeti tároló: <https://github.com/dabzse/BM-SafeBrowser>  
+Tükör: <https://gitlab.com/dabzse/BM-SafeBrowser>
+
 ![BM::SafeBrowser() Képernyőkép](<BM_SafeBrowser().png>)
 
 ---

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="v4_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b212c"/>
+      <stop offset="100%" stop-color="#0c0f15"/>
+    </linearGradient>
+    <linearGradient id="v4_pane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151a23"/>
+      <stop offset="100%" stop-color="#10141b"/>
+    </linearGradient>
+    <linearGradient id="v4_accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="v4_mint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer rounded container -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#v4_bg)" stroke="#334155" stroke-width="3.5"/>
+
+  <!-- Left container sidebar dock (v1) -->
+  <rect x="13" y="13" width="22" height="102" rx="14" fill="#090c10"/>
+  <rect x="18" y="22" width="12" height="14" rx="4" fill="#4ea1ff"/>
+  <rect x="18" y="42" width="12" height="14" rx="4" fill="#3ddc84"/>
+  <rect x="18" y="62" width="12" height="14" rx="4" fill="#ffb74d"/>
+  <rect x="18" y="82" width="12" height="14" rx="4" fill="#a78bfa"/>
+
+  <!-- Right browser viewport card (v1) -->
+  <rect x="40" y="13" width="75" height="102" rx="16" fill="url(#v4_pane)" stroke="#242c3a" stroke-width="2"/>
+
+  <!-- v2 Shield Crest + BM Monogram centered in right viewport -->
+  <g transform="translate(77.5, 64) scale(0.72) translate(-64, -64.25)">
+    <path d="M64 17 L107 32 V63 C107 87.5 87.5 104 64 111.5 C40.5 104 21 87.5 21 63 V32 Z"
+          fill="#101520" stroke="url(#v4_accent)" stroke-width="5.5"/>
+
+    <!-- Bold geometric "B" (centered with M around x=64) -->
+    <path d="M35.5 44 H49.5 C55 44 58.5 47.2 58.5 51.8 C58.5 54.8 56.7 57.2 54 58.3 C57.5 59.4 59.5 62.1 59.5 65.8 C59.5 70.8 55.7 74 49.7 74 H35.5 Z
+             M42.5 50 V55.8 H48.7 C50.9 55.8 52.1 54.6 52.1 52.9 C52.1 51.1 50.9 50 48.7 50 Z
+             M42.5 61.2 V68 H49.3 C51.7 68 53 66.8 53 64.6 C53 62.4 51.7 61.2 49.3 61.2 Z"
+          fill="#f1f5f9" fill-rule="evenodd"/>
+
+    <!-- Bold geometric "M" -->
+    <path d="M63.5 74 V44 H70.7 L78 57.5 L85.3 44 H92.5 V74 H85.7 V56.5 L79.9 66.8 H76.1 L70.3 56.5 V74 Z"
+          fill="#60a5fa"/>
+
+    <!-- Twin :: namespace dots centered at x=64 -->
+    <circle cx="59" cy="87" r="3.8" fill="#4ade80"/>
+    <circle cx="69" cy="87" r="3.8" fill="#60a5fa"/>
+  </g>
+</svg>

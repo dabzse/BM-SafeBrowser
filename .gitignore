@@ -1,0 +1,7 @@
+build/
+dist/
+_/
+compile_commands.json
+rust/**/target/
+*.tar.gz
+*.zip

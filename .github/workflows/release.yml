@@ -1,0 +1,296 @@
+name: Release & Auto-Merge to Master
+
+on:
+  push:
+    branches:
+      - '**'
+      - '!dependabot/**'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.0.1; leave empty for v<CMakeVersion>-r<run_number>)'
+        required: false
+        default: ''
+      merge_to_master:
+        description: 'Automatically merge and push verified commit to master'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-master-pipeline
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      target: ${{ steps.meta.outputs.target }}
+    steps:
+      - name: Checkout repository (read version)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Resolve release version, tag and target branch
+        id: meta
+        shell: bash
+        run: |
+          VER=$(sed -n 's/.*project(BM_SafeBrowser VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -n1)
+          [ -z "$VER" ] && VER="0.1.0"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            TARGET="${{ github.sha }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+            TARGET="master"
+          else
+            TAG="v${VER}-r${{ github.run_number }}"
+            TARGET="master"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6, WebEngine & packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            g++ \
+            pkg-config \
+            qt6-base-dev \
+            qt6-webengine-dev \
+            qt6-svg-dev \
+            libgl1-mesa-dev \
+            zip
+
+      - name: Configure and build C++ (Release)
+        run: |
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Verify Rust bm_shield_core crate
+        run: |
+          if command -v cargo >/dev/null 2>&1 && [ -f rust/bm_shield_core/Cargo.toml ]; then
+            cargo build --release --manifest-path rust/bm_shield_core/Cargo.toml
+          fi
+
+      - name: Package Linux portable archives
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          STAGE="dist/BM_SafeBrowser"
+          mkdir -p "$STAGE" release_out
+          cp build/bmsb "$STAGE/"
+          cp -r build/data build/fonts build/icons build/wallpapers build/extensions build/plugins build/captures build/downloads build/docs "$STAGE/"
+          cp LICENSE LICENSE-COMMERCIAL.md "$STAGE/" || true
+          [ -f README.md ] && cp README.md "$STAGE/" || true
+          [ -f README_hu.md ] && cp README_hu.md "$STAGE/" || true
+          [ -f BUILD.md ] && cp BUILD.md "$STAGE/" || true
+
+          (cd dist && tar -czf "../release_out/BM_SafeBrowser-${TAG}-linux-x64-portable.tar.gz" BM_SafeBrowser)
+          (cd dist && zip -rq "../release_out/BM_SafeBrowser-${TAG}-linux-x64-portable.zip" BM_SafeBrowser)
+
+      - name: Upload Linux release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-linux
+          path: release_out/*
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-2022
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Qt 6 WebEngine (MSVC 2022)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
+          install-deps: 'true'
+
+      - name: Configure and build C++ (Release)
+        shell: cmd
+        run: |
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Deploy Qt runtime and package Windows portable ZIP
+        shell: pwsh
+        run: |
+          $tag = "${{ needs.prepare.outputs.tag }}"
+          $stage = "dist/BM_SafeBrowser"
+          New-Item -ItemType Directory -Force -Path $stage, "release_out" | Out-Null
+
+          Copy-Item "build/bmsb.exe" "$stage/"
+          foreach ($dir in @("data", "fonts", "icons", "wallpapers", "extensions", "plugins", "captures", "downloads", "docs")) {
+            if (Test-Path "build/$dir") {
+              Copy-Item -Recurse -Force "build/$dir" "$stage/$dir"
+            }
+          }
+          foreach ($doc in @("LICENSE", "LICENSE-COMMERCIAL.md", "README.md", "README_hu.md", "BUILD.md")) {
+            if (Test-Path $doc) {
+              Copy-Item $doc "$stage/"
+            }
+          }
+
+          windeployqt --release --no-translations --compiler-runtime "$stage/bmsb.exe"
+          7z a -tzip "release_out/BM_SafeBrowser-$tag-windows-x64-portable.zip" "./dist/BM_SafeBrowser"
+
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-windows
+          path: release_out/*
+
+  build-macos:
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ninja if missing
+        run: command -v ninja >/dev/null 2>&1 || brew install ninja
+
+      - name: Install Qt 6 WebEngine (macOS)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: 'mac'
+          target: 'desktop'
+          arch: 'clang_64'
+          modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
+          install-deps: 'true'
+
+      - name: Configure and build C++ (Release)
+        run: |
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Bundle macOS portable .app with macdeployqt
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          APP="dist/BM_SafeBrowser.app"
+          MACOS_DIR="$APP/Contents/MacOS"
+          mkdir -p "$MACOS_DIR" "$APP/Contents/Resources" release_out
+
+          cp build/bmsb "$MACOS_DIR/"
+          cp -r build/data build/fonts build/icons build/wallpapers build/extensions build/plugins build/captures build/downloads build/docs "$MACOS_DIR/"
+          cp LICENSE LICENSE-COMMERCIAL.md "$MACOS_DIR/" || true
+          [ -f README.md ] && cp README.md "$MACOS_DIR/" || true
+          [ -f README_hu.md ] && cp README_hu.md "$MACOS_DIR/" || true
+          [ -f BUILD.md ] && cp BUILD.md "$MACOS_DIR/" || true
+
+          APP_VER="${{ needs.prepare.outputs.version }}"
+          sed -e 's/^          //' -e "s/__APP_VERSION__/${APP_VER}/g" > "$APP/Contents/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>BM::SafeBrowser()</string>
+            <key>CFBundleDisplayName</key>
+            <string>BM::SafeBrowser()</string>
+            <key>CFBundleIdentifier</key>
+            <string>io.github.bmsafebrowser.app</string>
+            <key>CFBundleShortVersionString</key>
+            <string>__APP_VERSION__</string>
+            <key>CFBundleVersion</key>
+            <string>__APP_VERSION__</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleExecutable</key>
+            <string>bmsb</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+
+          macdeployqt "$APP" -always-overwrite
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "release_out/BM_SafeBrowser-${TAG}-macos-portable.zip"
+
+      - name: Upload macOS release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-macos
+          path: release_out/*
+
+  promote-and-release:
+    needs: [prepare, build-linux, build-windows, build-macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-assets-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Auto-merge and push verified commit to master
+        if: |
+          github.ref != 'refs/heads/master' &&
+          github.ref_type == 'branch' &&
+          (github.event_name != 'workflow_dispatch' || inputs.merge_to_master)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin
+          if git show-ref --verify --quiet refs/remotes/origin/master; then
+            git checkout -B master origin/master
+            git merge --no-ff "${{ github.sha }}" -m "chore: auto-merge ${{ github.ref_name }} into master [skip ci]"
+          else
+            git checkout -B master "${{ github.sha }}"
+          fi
+          git push origin HEAD:master
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ needs.prepare.outputs.target }}
+          name: "BM::SafeBrowser() ${{ needs.prepare.outputs.tag }} (Portable: Linux / Windows / macOS)"
+          prerelease: true
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            > **Note (Early Alpha / WIP):** BM::SafeBrowser() is still heavily under development. Built-in Shields / ad & tracker blockers, encrypted password storage, and full WebExtension APIs are not finished yet.
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt

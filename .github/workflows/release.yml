@@ -129,7 +129,7 @@ jobs:
           host: 'windows'
           target: 'desktop'
           arch: 'win64_msvc2019_64'
-          modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
+          modules: 'qtwebengine qtpositioning qtwebchannel'
           cache: 'true'
 
       - name: Configure and build C++ (Release)
@@ -183,7 +183,7 @@ jobs:
           host: 'mac'
           target: 'desktop'
           arch: 'clang_64'
-          modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
+          modules: 'qtwebengine qtpositioning qtwebchannel'
           cache: 'true'
 
       - name: Configure and build C++ (Release)

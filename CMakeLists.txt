@@ -12,6 +12,19 @@ option(BM_ENABLE_RUST_SHIELD "Build and link Rust bm_shield_core C-ABI crate" OF
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets WebEngineWidgets)
 
+# Workaround for modern macOS / Xcode 26 SDK removing AGL.framework (QTBUG-137687)
+if(APPLE)
+    foreach(_qt_ogl_target IN ITEMS WrapOpenGL::WrapOpenGL Qt6::Gui)
+        if(TARGET "${_qt_ogl_target}")
+            get_target_property(_ogl_libs "${_qt_ogl_target}" INTERFACE_LINK_LIBRARIES)
+            if(_ogl_libs)
+                list(FILTER _ogl_libs EXCLUDE REGEX "AGL")
+                set_target_properties("${_qt_ogl_target}" PROPERTIES INTERFACE_LINK_LIBRARIES "${_ogl_libs}")
+            endif()
+        endif()
+    endforeach()
+endif()
+
 set(SOURCES
     src/main.cpp
     src/MainWindow.cpp

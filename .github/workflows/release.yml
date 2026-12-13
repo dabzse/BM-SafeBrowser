@@ -122,15 +122,15 @@ jobs:
       - name: Setup MSVC x64 developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install Qt 6 WebEngine (MSVC 2022)
+      - name: Install Qt 6 WebEngine (MSVC)
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.3'
+          version: '6.7.3'
           host: 'windows'
           target: 'desktop'
-          arch: 'win64_msvc2022_64'
+          arch: 'win64_msvc2019_64'
           modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
-          install-deps: 'true'
+          cache: 'true'
 
       - name: Configure and build C++ (Release)
         shell: cmd
@@ -179,12 +179,12 @@ jobs:
       - name: Install Qt 6 WebEngine (macOS)
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.3'
+          version: '6.7.3'
           host: 'mac'
           target: 'desktop'
           arch: 'clang_64'
           modules: 'qtwebengine qtpositioning qtwebchannel qtsvg'
-          install-deps: 'true'
+          cache: 'true'
 
       - name: Configure and build C++ (Release)
         run: |

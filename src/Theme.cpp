@@ -276,7 +276,9 @@ void Theme::apply(QApplication* app, const QString& themeName)
     app->setPalette(pal);
     app->setStyleSheet(stylesheet(themeName));
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     if (auto* hints = QGuiApplication::styleHints()) {
         hints->setColorScheme(light ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark);
     }
+#endif
 }

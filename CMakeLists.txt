@@ -113,7 +113,6 @@ add_custom_command(TARGET bmsb POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:bmsb>/captures"
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:bmsb>/downloads"
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:bmsb>/docs"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/index.html" "$<TARGET_FILE_DIR:bmsb>/docs/index.html"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/app_icon.svg" "$<TARGET_FILE_DIR:bmsb>/icons/app_icon.svg"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/ws_default.svg" "$<TARGET_FILE_DIR:bmsb>/icons/ws_default.svg"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/ws_work.svg" "$<TARGET_FILE_DIR:bmsb>/icons/ws_work.svg"
@@ -122,3 +121,9 @@ add_custom_command(TARGET bmsb POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/ws_entertainment.svg" "$<TARGET_FILE_DIR:bmsb>/icons/ws_entertainment.svg"
     COMMENT "Creating portable runtime directories and copying icons beside bmsb"
 )
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/index.html")
+    add_custom_command(TARGET bmsb POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/index.html" "$<TARGET_FILE_DIR:bmsb>/docs/index.html"
+    )
+endif()

@@ -572,7 +572,9 @@ void MainWindow::setupUi()
     m_devToolsView = new QWebEngineView(m_contentSplitter);
     m_devToolsView->setMinimumWidth(340);
     m_devToolsView->page()->setBackgroundColor(Theme::isLight(m_settings.theme) ? QColor(QStringLiteral("#ffffff")) : QColor(QStringLiteral("#1e1e1e")));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
     m_devToolsView->page()->settings()->setAttribute(QWebEngineSettings::ForceDarkMode, !Theme::isLight(m_settings.theme));
+#endif
     connect(m_devToolsView->page(), &QWebEnginePage::windowCloseRequested, this, [this]() {
         if (auto* view = currentWebView(); view && view->page()) {
             view->page()->setDevToolsPage(nullptr);
@@ -1063,7 +1065,9 @@ void MainWindow::toggleDevTools()
     if (show) {
         const bool isDark = !Theme::isLight(m_settings.theme);
         m_devToolsView->page()->setBackgroundColor(isDark ? QColor(QStringLiteral("#202124")) : QColor(QStringLiteral("#ffffff")));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
         m_devToolsView->page()->settings()->setAttribute(QWebEngineSettings::ForceDarkMode, isDark);
+#endif
         view->page()->setDevToolsPage(m_devToolsView->page());
     } else {
         view->page()->setDevToolsPage(nullptr);
